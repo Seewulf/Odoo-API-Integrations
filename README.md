@@ -12,12 +12,13 @@ A Business Central extension (AL) that pulls products from Odoo into a staging l
 
 ## Design notes
 
-- **The API key stays out of the database.** It is saved in isolated storage (encrypted when encryption is enabled), handled as `SecretText` and merged into the request body with `SecretStrSubstNo`, so it never sits in a plain `Text` variable or shows up in the debugger.
+- **The API key stays out of the database.** It is saved in isolated storage (encrypted when encryption is enabled), read as `SecretText` and merged into the request body with `SecretStrSubstNo`. Only the masked field on the setup page holds it as text, while you type it, and that variable is hidden from the debugger.
+- **The key is sent over https only.** The base URL must start with `https://`, and it is checked again before every call.
 - **Odoo's JSON quirks are handled.** Empty fields come back as `false` rather than `null`, and many2one fields come back as `[id, "name"]`. The parser deals with both, so a category shows as `All / Saleable` and not `[1,"All / Saleable"]`.
 - **Errors you can act on.** Odoo reports business errors (unknown field, missing access right) with HTTP 200 and an `error` object. The extension shows Odoo's own message instead of a generic failure.
 - **Re-runs are safe.** Products are matched on their Odoo ID, so syncing again updates the list instead of duplicating it, and the link to the created item is kept.
 - **Currency check.** Item creation stops if the Odoo prices are in a different currency from the local currency, rather than creating an item with wrong prices.
-- Builds with no CodeCop, UICop or PerTenantExtensionCop warnings.
+- Builds with no CodeCop, UICop or PerTenantExtensionCop warnings, checked on every push.
 
 ## Requirements
 
@@ -33,7 +34,7 @@ A Business Central extension (AL) that pulls products from Odoo into a staging l
 
 | Field | Example | Where to find it |
 |---|---|---|
-| Base URL | `https://mycompany.odoo.com` | The address you use to open Odoo |
+| Base URL | `https://mycompany.odoo.com` | The address you use to open Odoo. It must start with `https://`. |
 | Database Name | `mycompany` | Odoo database selector, or ask your Odoo admin |
 | Odoo User ID | `2` | Odoo **Settings > Users**, open the user: the ID is in the URL |
 | API Key | | Created in Odoo as described above |

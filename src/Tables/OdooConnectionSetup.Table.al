@@ -20,8 +20,8 @@ table 50101 "Odoo Connection Setup"
             trigger OnValidate()
             begin
                 "Base URL" := CopyStr("Base URL".Trim().TrimEnd('/'), 1, MaxStrLen("Base URL"));
-                if ("Base URL" <> '') and not ("Base URL".StartsWith('https://') or "Base URL".StartsWith('http://')) then
-                    Error(InvalidUrlErr);
+                if "Base URL" <> '' then
+                    CheckHttps();
             end;
         }
         field(3; "Database Name"; Text[100])
@@ -73,7 +73,7 @@ table 50101 "Odoo Connection Setup"
     var
         ApiKeyStorageKeyTok: Label 'OdooApiKey', Locked = true;
         ApiKeyMissingErr: Label 'Enter the Odoo API key on the Odoo Connection Setup page.';
-        InvalidUrlErr: Label 'The base URL must start with https:// or http://.';
+        HttpsOnlyErr: Label 'The base URL must start with https://, because the API key is sent with every request.';
 
     procedure InsertIfNotExists()
     begin
@@ -87,6 +87,7 @@ table 50101 "Odoo Connection Setup"
     procedure CheckComplete()
     begin
         TestField("Base URL");
+        CheckHttps();
         TestField("Database Name");
         TestField("Odoo User ID");
         TestField("Batch Size");
@@ -118,6 +119,13 @@ table 50101 "Odoo Connection Setup"
     procedure HasApiKey(): Boolean
     begin
         exit(IsolatedStorage.Contains(ApiKeyStorageKeyTok, DataScope::Company));
+    end;
+
+    // The API key is part of every request, so it must never travel over plain http
+    local procedure CheckHttps()
+    begin
+        if not LowerCase("Base URL").StartsWith('https://') then
+            Error(HttpsOnlyErr);
     end;
 
     local procedure DeleteApiKey()
